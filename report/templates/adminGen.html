@@ -1,0 +1,703 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Team Performance Report</title>
+
+  <style>
+    /* --- Page setup --- */
+    @page { size: A4; margin: 0; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f3f4f6; /* gray-100 */
+    }
+
+    :root{
+      --ink:#111827;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+    }
+
+    h1,h2,h3,h4{ margin:0; font-weight:700; color:var(--ink); }
+    p{ margin:0; color:#374151; font-size:11px; line-height:1.35; }
+    .muted{ color:var(--muted); }
+    .small{ font-size:10px; color:var(--muted); }
+    .section-kicker{ font-size:11px; font-weight:700; letter-spacing:.3px; text-transform:uppercase; color:#374151; }
+    .hr{ height:1px; background:var(--line); width:100%; }
+
+    /* Centered preview container is irrelevant for PDF; keep it simple */
+    .page {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      page-break-after: always;
+      overflow: hidden;
+    }
+    .page.last { page-break-after: auto; }
+
+    /* --- Sections with fixed % heights --- */
+    .title-section { height: 15%; }
+    .kpi-section   { height: 15%; }
+    .follow-section{ height: 60%; }
+
+    /* --- Title section --- */
+    .title-section {
+      background: linear-gradient(90deg, #ffd932, #ffd932);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24mm;
+      box-sizing: border-box;
+    }
+    .title-wrap { text-align: center; }
+    .title {
+      color: #1eb100;
+      font-size: 32px;
+      line-height: 1.1;
+      margin: 0 0 8px 0;
+      font-weight: 700;
+    }
+    .subtitle {
+      color:#1eb100; /* blue-100 */
+      font-size: 16px;
+      margin: 0;
+    }
+
+    /* --- KPI section --- */
+    .kpi-section {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 2px solid #e5e7eb; /* gray-200 */
+    }
+    .kpi-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid #e5e7eb;
+      padding: 0 10mm;
+      box-sizing: border-box;
+    }
+    .kpi-card:last-child { border-right: 0; }
+    .kpi-title {
+      color: #4b5563; /* gray-600 */
+      font-size: 12px;
+      margin: 0 0 6px 0;
+    }
+    .kpi-value {
+      color: #111827; /* gray-900 */
+      font-size: 28px;
+      margin: 0 0 6px 0;
+      font-weight: 800;
+    }
+    .kpi-change {
+      font-size: 12px;
+      margin: 0;
+      font-weight: 600;
+    }
+    .pos { color: #16a34a; } /* green-600 */
+    .neg { color: #dc2626; } /* red-600 */
+
+    /* --- Follow-up section --- */
+    .follow-section {
+      display: flex;
+      flex-direction: column;
+    }
+    .follow-header {
+      background: #f9fafb; /* gray-50 */
+      padding: 10mm 24mm;
+      border-bottom: 1px solid #d1d5db; /* gray-300 */
+      box-sizing: border-box;
+      height: 20%;
+    }
+    .follow-header h2 {
+      margin: 0;
+      font-size: 22px;
+      color: #1f2937; /* gray-800 */
+    }
+
+    .follow-body {
+      flex: 1;
+      display: flex;
+      min-height: 0; /* helps flex sizing */
+    }
+    .col {
+      width: 50%;
+      padding: 12mm 24mm;
+      box-sizing: border-box;
+    }
+    .col.left { border-right: 1px solid #d1d5db; }
+    .col h3 {
+      margin: 0 0 10px 0;
+      font-size: 18px;
+      color: #1f2937;
+    }
+
+    /* Action items */
+    ul.action-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .action-item {
+      display: flex;
+      align-items: flex-start;
+      margin: 0 0 10px 0;
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      background: #ffd932;
+      border-radius: 50%;
+      margin-right: 10px;
+      margin-top: 6px;
+      flex: 0 0 auto;
+    }
+    .action-text { color: #374151; } /* gray-700 */
+
+    /* Insights */
+    .insight {
+      border-left: 4px solid #ffd932;
+      padding-left: 12px;
+      margin-bottom: 14px;
+    }
+    .insight-title {
+      margin: 0 0 4px 0;
+      color: #111827;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .insight-desc {
+      margin: 0;
+      color: #4b5563;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    /* --- Chart pages --- */
+    .chart-page{
+      display:flex;
+      flex-direction:column;
+      padding: 10mm 14mm;
+      box-sizing:border-box;
+      gap: 4mm;
+    }
+
+    .chart-head{
+      display:flex;
+      flex-direction:column;
+      gap: 1.5mm;
+    }
+
+    .chart-title{
+      font-size:16px;
+      font-weight:800;
+      color:var(--ink);
+    }
+
+    .chart-subtitle{
+      font-size:10.5px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+
+    /* Default chart box (big, but not oversized) */
+    .chart-box{
+      width:100%;
+      height: 155mm;        /* leaves room for extra narrative below */
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4mm;
+      box-sizing:border-box;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      background:#fff;
+    }
+
+    /* Compact chart box (for diverging chart when you want more space below) */
+    .chart-box.compact{
+      height: 90mm;   /* reduced to free space for insights */
+    }
+
+    /* Chart box variant when you want space for notes/insights below */
+    .chart-box.with-notes{
+      height: 130mm;            /* shorter to make room for the notes block */
+    }
+
+    /* Notes / insights area below a chart (for opportunity/strength pages) */
+    .chart-notes{
+      width:100%;
+      height: 55mm;
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+      padding: 5mm 6mm;
+      box-sizing:border-box;
+      display:flex;
+      gap: 10mm;
+      background:#fff;
+    }
+    .chart-notes .ins-col{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap: 2mm;
+      min-width:0;
+    }
+    .chart-notes .ins-title{
+      font-size:11px;
+      font-weight:800;
+      color:var(--ink);
+      letter-spacing:.2px;
+    }
+    .chart-notes ul{
+      margin:0;
+      padding-left: 14px;
+      color:#374151;
+      font-size:10.5px;
+      line-height:1.35;
+    }
+    .chart-notes .small-note{
+      font-size:10px;
+      color:var(--muted);
+      line-height:1.35;
+      margin-top:1mm;
+    }
+
+    .chart-box img{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:block;
+    }
+
+    /* Insights area below the main (diverging) chart */
+    .chart-insights{
+      width:100%;
+      height: 40mm;               /* increased space for insights */
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+      padding: 5mm 6mm;
+      box-sizing:border-box;
+      display:flex;
+      gap: 10mm;
+      background:#fff;
+    }
+    .chart-insights .ins-col{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap: 2mm;
+      min-width:0;
+    }
+    .chart-insights .ins-title{
+      font-size:11px;
+      font-weight:800;
+      color:var(--ink);
+      letter-spacing:.2px;
+    }
+    .chart-insights ul{
+      margin:0;
+      padding-left: 14px;
+      color:#374151;
+      font-size:10.5px;
+      line-height:1.35;
+    }
+
+    /* Reserved area below chart for extra content on the same page */
+    .chart-extra{
+      flex: 1;
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+      padding: 5mm;
+      box-sizing:border-box;
+      display:flex;
+      flex-direction:column;
+      gap: 3mm;
+      background:#fff;
+    }
+    .area-box{
+      width:100%;
+      height: 52mm;           /* compact area chart inside reserved space */
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 2mm 3mm;
+      box-sizing:border-box;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .area-box img{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:block;
+    }
+    /* --- Heatmap page (2 heatmaps + insights) --- */
+    .heatmap-row{
+      width:100%;
+      display:flex;
+      gap: 6mm;
+      min-height:0;
+      flex-direction:column; /* stacked */
+    }
+
+    /* When stacked, give more space to the heatmap image (avoid clipping totals row) */
+    .heatmap-row .heatmap-box{ height: 90mm; }
+    .heatmap-row .heatmap-notes{ height: 28mm; }
+    .heatmap-col{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap: 3mm;
+      min-width:0;
+    }
+    .heatmap-card{
+      width:100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4mm;
+      box-sizing:border-box;
+      background:#fff;
+      display:flex;
+      flex-direction:column;
+      gap: 2mm;
+    }
+    .heatmap-card-title{
+      font-size:12px;
+      font-weight:800;
+      color:var(--ink);
+    }
+    .heatmap-box{
+      width:100%;
+      height: 100mm;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.5mm;
+      box-sizing:border-box;
+      background:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .heatmap-box img{
+      width:100%;
+      height:100%;
+      object-fit:contain;
+      display:block;
+      max-width: 100%;
+    }
+    .heatmap-notes{
+      width:100%;
+      height: 52mm;
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+      padding: 5mm 6mm;
+      box-sizing:border-box;
+      display:flex;
+      gap: 6mm;
+      background:#fff;
+    }
+    .heatmap-notes .ins-col{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      gap: 2mm;
+      min-width:0;
+    }
+    .heatmap-notes .ins-title{
+      font-size:11px;
+      font-weight:800;
+      color:var(--ink);
+      letter-spacing:.2px;
+    }
+    .heatmap-notes ul{
+      margin:0;
+      padding-left: 14px;
+      color:#374151;
+      font-size:10.5px;
+      line-height:1.35;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <!-- 1) Title (20%) -->
+    <div class="title-section">
+      <div class="title-wrap">
+        <h1 class="title">{{ report_title }}</h1>
+        <h4 class="title">{{ tienda }}</h4>
+        <p class="subtitle">{{ report_subtitle }}</p>
+      </div>
+    </div>
+
+    <!-- 2) KPIs (20%) -->
+    <div class="kpi-section">
+      {% for kpi in kpis %}
+      <div class="kpi-card">
+        <p class="kpi-title">{{ kpi.title }}</p>
+        <p class="kpi-value {{ 'pos' if kpi.is_positive else 'neg' }}">{{ kpi.value }}</p>
+        <p class="kpi-change {{ 'pos' if kpi.is_positive else 'neg' }}">{{ kpi.change }}</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- 3) Follow-up (60%) -->
+    <div class="follow-section">
+      <div class="follow-header">
+        <h2>{{ follow_title }}</h2>
+        <h4>{{ follow_subtitle }}</h4>
+      </div>
+
+      <div class="follow-body">
+        <div class="col left">
+          <h3>Oportunidades en venta</h3>
+          <ul class="action-list">
+            {% for item in action_items %}
+            <li class="action-item">
+              <span class="dot"></span>
+              <span class="action-text">{{ item }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          <h3>Fortalezas en venta</h3>
+          <ul class="action-list">
+            {% for item in fortaleza_items %}
+            <li class="action-item">
+              <span class="dot"></span>
+              <span class="action-text">{{ item }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="col right">
+          <h3>Categorias con fortalezas</h3>
+          {% for ins in insights %}
+          <div class="insight">
+            <p class="insight-title">{{ ins.title }}</p>
+            <p class="insight-desc">{{ ins.description }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2nd page: Chart (full page) -->
+  <div class="page chart-page last">
+    <div class="chart-head">
+      <div class="section-kicker">Desglose</div>
+      <div class="chart-title">Crecimiento por grupo</div>
+      <div class="chart-subtitle">¿Cómo vamos? Comparativo vs. otras tiendas. Negativos a la izquierda, positivos a la derecha.</div>
+    </div>
+
+    <div class="chart-box compact">
+      <img src="data:image/png;base64,{{ graph_gen_cats }}" />
+    </div>
+
+    <div class="chart-insights">
+      <div class="ins-col">
+        <div class="ins-title">Hallazgos</div>
+        <ul>
+          {% for i in gen_insights %}
+          <li>{{ i }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="ins-col">
+        <div class="ins-title">Acciones sugeridas</div>
+        <ul>
+          {% for i in gen_accs %}
+          <li>{{ i }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="chart-extra">
+      <div class="chart-head">
+        <div class="section-kicker">Venta diaria</div>
+        <div class="chart-title" style="font-size:13px;">EA vs AA (día a día)</div>
+        <div class="chart-subtitle">Verde: este año. Rojo: año anterior. Separación semanal y % de crecimiento por semana.</div>
+      </div>
+
+      <div class="area-box">
+        <img src="data:image/png;base64,{{ graph_vta_diaria }}" />
+      </div>
+
+      <div class="chart-insights" style="height:auto; border:none; padding:0;">
+        <div class="ins-col">
+          <ul>
+            {% for i in cmpl_ins %}
+            <li>{{ i }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page chart-page last">
+    <div class="chart-head">
+      <div class="section-kicker">Oportunidades</div>
+      <div class="chart-title">Oportunidades por categoría</div>
+      <div class="chart-subtitle">Líneas que no crecen al ritmo de las otras tiendas. Posibles oportunidades de mejora y crecimiento.</div>
+      <p class="small">Tamaño de la oportunidad: <b>{{ opp_size }}</b></p>
+    </div>
+    <div class="chart-box with-notes">
+      <img src="data:image/png;base64,{{ chart_image }}" />
+    </div>
+    <div class="chart-notes">
+      <div class="ins-col">
+        <div class="ins-title">Hallazgos</div>
+        <ul>
+          {% if opp_insights %}
+            {% for i in opp_insights %}
+            <li>{{ i }}</li>
+            {% endfor %}
+          {% else %}
+            <li>Agrega aquí 2–4 hallazgos clave sobre las oportunidades principales.</li>
+          {% endif %}
+        </ul>
+      </div>
+      <div class="ins-col">
+        <div class="ins-title">Acciones sugeridas</div>
+        <ul>
+          {% if opp_actions %}
+            {% for a in opp_actions %}
+            <li>{{ a }}</li>
+            {% endfor %}
+          {% else %}
+            <li>Define acciones concretas (precio, surtido, exhibición, quiebres, etc.).</li>
+          {% endif %}
+        </ul>
+        <div class="small-note">Tip: mantén máximo 4 bullets por columna para que se vea limpio.</div>
+      </div>
+    </div>
+  </div>
+  <div class="page chart-page last">
+    <div class="chart-head">
+      <div class="section-kicker">Fortalezas</div>
+      <div class="chart-title">Fortalezas por categoría</div>
+      <div class="chart-subtitle">Líneas que crecen por encima de otras tiendas. Fortalezas en PDV que se pueden potencializar.</div>
+      <p class="small">Tamaño de la fortaleza: <b>{{ frlt_size }}</b></p>
+    </div>
+    <div class="chart-box with-notes">
+      <img src="data:image/png;base64,{{ frlt_image }}" />
+    </div>
+    <div class="chart-notes">
+      <div class="ins-col">
+        <div class="ins-title">Hallazgos</div>
+        <ul>
+          {% if frlt_insights %}
+            {% for i in frlt_insights %}
+            <li>{{ i }}</li>
+            {% endfor %}
+          {% else %}
+            <li>Agrega aquí 2–4 hallazgos clave sobre las fortalezas principales.</li>
+          {% endif %}
+        </ul>
+      </div>
+      <div class="ins-col">
+        <div class="ins-title">Acciones sugeridas</div>
+        <ul>
+          {% if frlt_actions %}
+            {% for a in frlt_actions %}
+            <li>{{ a }}</li>
+            {% endfor %}
+          {% else %}
+            <li>Define cómo mantener / potenciar (exhibición, disponibilidad, comunicación, etc.).</li>
+          {% endif %}
+        </ul>
+        <div class="small-note">Tip: mantén máximo 4 bullets por columna para que se vea limpio.</div>
+      </div>
+    </div>
+  </div>
+  <!-- Heatmaps page: 2 heatmaps + insights -->
+  <div class="page chart-page last">
+    <div class="chart-head">
+      <div class="section-kicker">Operación</div>
+      <div class="chart-title">Patrones por hora</div>
+      <div class="chart-subtitle">Tablas de calor para identificar picos y valles por día y hora. Úsalas para ajustar turnos, cajas y apoyo en piso.</div>
+    </div>
+
+    <div class="heatmap-row">
+      <!-- Heatmap 1 -->
+      <div class="heatmap-col">
+        <div class="heatmap-card">
+          <div class="heatmap-card-title">{{ hm2_title or 'SERVICIO: MES COMPLETO' }}</div>
+          <div class="heatmap-box">
+            <img src="data:image/png;base64,{{ serv_cmpl_mes }}" />
+          </div>
+        </div>
+
+        <div class="heatmap-notes">
+          <div class="ins-col">
+            <div class="ins-title">Hallazgos</div>
+            <ul>
+              {% if serv_insights_mes_ins %}
+                {% for i in serv_insights_mes_ins %}
+                <li>{{ i }}</li>
+                {% endfor %}
+              {% else %}
+              {% endif %}
+            </ul>
+          </div>
+          <div class="ins-col">
+            <div class="ins-title">Acciones sugeridas</div>
+            <ul>
+              {% if serv_insights_mes_ins %}
+                {% for a in serv_insights_mes_ins %}
+                <li>{{ a }}</li>
+                {% endfor %}
+              {% else %}
+              {% endif %}
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Heatmap 2 -->
+      <div class="heatmap-col">
+        <div class="heatmap-card">
+          <div class="heatmap-card-title">{{ hm2_title or 'SERVICIO: ULT. SEMANA' }}</div>
+          <div class="heatmap-box">
+            <img src="data:image/png;base64,{{ serv_ultsemana_mes }}" />
+          </div>
+        </div>
+
+        <div class="heatmap-notes">
+          <div class="ins-col">
+            <div class="ins-title">Hallazgos</div>
+            <ul>
+              {% if hm2_insights %}
+                {% for i in hm2_insights %}
+                <li>{{ i }}</li>
+                {% endfor %}
+              {% else %}
+                <li>Agrega 2–4 hallazgos clave (días con mayor presión, cambios entre semana vs. fin de semana).</li>
+              {% endif %}
+            </ul>
+          </div>
+          <div class="ins-col">
+            <div class="ins-title">Acciones sugeridas</div>
+            <ul>
+              {% if hm2_actions %}
+                {% for a in hm2_actions %}
+                <li>{{ a }}</li>
+                {% endfor %}
+              {% else %}
+                <li>Define ajustes operativos por franja horaria (turnos, apoyo, prealistamiento, etc.).</li>
+              {% endif %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
